@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow | CI/CD Demo</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --line: #e5e9f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0d9488;
+    --accent-dark: #0f766e;
+    --accent-soft: #ccfbf1;
+    --indigo: #6366f1;
+    --danger: #e11d48;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  header { background: linear-gradient(120deg, var(--navy) 0%, var(--navy-2) 60%, #134e4a 130%); color: #fff; padding: 18px 24px 90px; }
+  .bar { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #14b8a6, #6366f1); display: grid; place-items: center; }
+  .brand h1 { font-size: 18px; font-weight: 650; letter-spacing: .2px; }
+  .brand small { display: block; font-size: 12px; color: #94a3b8; font-weight: 400; margin-top: 1px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: #e2e8f0; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+  .dot.ok { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
+  .dot.bad { background: #fb7185; }
+  .hero { max-width: 960px; margin: 34px auto 0; }
+  .hero h2 { font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
+  .hero p { color: #94a3b8; margin-top: 6px; font-size: 14.5px; }
+
+  /* Layout */
+  main { max-width: 960px; margin: -62px auto 40px; padding: 0 20px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+  .stat .label { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stat .num { font-size: 30px; font-weight: 700; margin-top: 4px; }
+  .stat.total .num { color: var(--indigo); }
+  .stat.pending .num { color: #d97706; }
+  .stat.done .num { color: var(--ok); }
+
+  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
+  .card-h { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .card-h h3 { font-size: 15.5px; font-weight: 650; }
+  .card-b { padding: 18px 20px; }
+
+  /* Form */
+  form { display: flex; gap: 10px; }
+  input[type=text] { flex: 1; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14.5px; outline: none; background: #fff; color: var(--text); transition: border-color .15s, box-shadow .15s; }
+  input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,148,136,.15); }
+  .btn { cursor: pointer; border: 0; border-radius: 10px; font-size: 14px; font-weight: 600; padding: 0 20px; background: var(--accent); color: #fff; transition: background .15s; }
+  .btn:hover { background: var(--accent-dark); }
+  .err { color: var(--danger); font-size: 13px; min-height: 18px; margin: 8px 0 2px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 9px; }
+  .tab { border: 0; background: transparent; padding: 5px 12px; font-size: 12.5px; border-radius: 7px; color: var(--muted); cursor: pointer; font-weight: 600; }
+  .tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+
+  /* List */
+  ul { list-style: none; }
+  li { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #f1f5f9; }
+  li:last-child { border-bottom: 0; }
+  li:hover { background: #fafbfd; }
+  .check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #cbd5e1; display: grid; place-items: center; cursor: pointer; flex: none; background: #fff; transition: all .15s; }
+  li.done .check { background: var(--accent); border-color: var(--accent); }
+  .check svg { opacity: 0; } li.done .check svg { opacity: 1; }
+  .t { flex: 1; font-size: 14.5px; cursor: pointer; word-break: break-word; }
+  li.done .t { color: #94a3b8; text-decoration: line-through; }
+  .time { font-size: 12px; color: #94a3b8; }
+  .del { border: 0; background: transparent; color: #94a3b8; cursor: pointer; padding: 5px; border-radius: 7px; display: grid; place-items: center; }
+  .del:hover { background: #ffe4e6; color: var(--danger); }
+  .empty { text-align: center; color: #94a3b8; padding: 38px 20px; font-size: 14px; }
+  .progress { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 14px; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #14b8a6, #6366f1); transition: width .4s; }
+
+  /* Pipeline */
+  .steps { list-style: none; position: relative; }
+  .steps li { padding: 0 0 18px 34px; border: 0; position: relative; display: block; }
+  .steps li:hover { background: transparent; }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: -2px; width: 2px; background: #d1fae5; }
+  .steps li:last-child::before { display: none; }
+  .steps .n { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .steps b { display: block; font-size: 14px; }
+  .steps span { font-size: 12.5px; color: var(--muted); }
+  .meta { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  footer { text-align: center; color: #94a3b8; font-size: 12.5px; padding: 0 0 30px; }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .stat { padding: 12px; } .stat .num { font-size: 24px; }
+    .hero h2 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>
+      </div>
+      <h1>TaskFlow<small>Automated CI/CD Demo</small></h1>
+    </div>
+    <div class="pills">
+      <div class="pill"><span class="dot" id="dot"></span><span id="health">Checking...</span></div>
+      <div class="pill">Build <b id="build">-</b></div>
+      <div class="pill">Commit <b id="commit">-</b></div>
+    </div>
+  </div>
+  <div class="hero">
+    <h2>Task Management Dashboard</h2>
+    <p>Deployed automatically with Docker, GitHub and Jenkins.</p>
+  </div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat total"><div class="label">Total</div><div class="num" id="total">0</div></div>
+    <div class="stat pending"><div class="label">Pending</div><div class="num" id="pending">0</div></div>
+    <div class="stat done"><div class="label">Completed</div><div class="num" id="completed">0</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-h">
+        <h3>My Tasks</h3>
+        <div class="tabs">
+          <button class="tab active" data-f="all">All</button>
+          <button class="tab" data-f="pending">Pending</button>
+          <button class="tab" data-f="done">Done</button>
+        </div>
+      </div>
+      <div class="card-b">
+        <form id="f">
+          <input type="text" id="title" placeholder="Add a new task..." maxlength="100" autocomplete="off">
+          <button class="btn" type="submit">Add Task</button>
+        </form>
+        <div class="err" id="err"></div>
+        <div class="progress"><i id="bar"></i></div>
+      </div>
+      <ul id="list"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>CI/CD Pipeline</h3></div>
+      <div class="card-b">
+        <ul class="steps">
+          <li><div class="n">1</div><b>GitHub</b><span>Developer pushes code</span></li>
+          <li><div class="n">2</div><b>Jenkins</b><span>Webhook triggers the pipeline</span></li>
+          <li><div class="n">3</div><b>Build</b><span>Docker images are built</span></li>
+          <li><div class="n">4</div><b>Test</b><span>Automated unit tests run</span></li>
+          <li><div class="n">5</div><b>Deploy</b><span>Containers go live</span></li>
+        </ul>
+        <div class="meta">
+          <div>Containers: <b>Nginx · Node.js · PostgreSQL · Jenkins</b></div>
+          <div>Last deployed: <b id="deployed">-</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>TaskFlow · Final Year DevOps Project</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let tasks = [];
+let filter = 'all';
+
+async function api(path, opts) {
+  const res = await fetch('/api' + path, opts);
+  if (res.status === 204) return null;
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error');
+  return data;
+}
+
+const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+
+function timeAgo(iso) {
+  const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' hr ago';
+  return Math.floor(s / 86400) + ' d ago';
+}
+
+function render() {
+  const done = tasks.filter((t) => t.done).length;
+  $('total').textContent = tasks.length;
+  $('pending').textContent = tasks.length - done;
+  $('completed').textContent = done;
+  $('bar').style.width = (tasks.length ? Math.round((done / tasks.length) * 100) : 0) + '%';
+
+  const shown = tasks.filter((t) => filter === 'all' || (filter === 'done' ? t.done : !t.done));
+  const list = $('list');
+  list.innerHTML = '';
+  if (!shown.length) {
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = tasks.length ? 'No tasks in this view' : 'No tasks yet. Add your first one above.';
+    list.append(d);
+    return;
+  }
+  shown.forEach((t) => {
+    const li = document.createElement('li');
+    if (t.done) li.className = 'done';
+    const chk = document.createElement('div');
+    chk.className = 'check';
+    chk.innerHTML = ICON_CHECK;
+    const toggle = () => api('/tasks/' + t.id + '/toggle', { method: 'PATCH' }).then(load);
+    chk.onclick = toggle;
+    const txt = document.createElement('div');
+    txt.className = 't';
+    txt.textContent = t.title;
+    txt.onclick = toggle;
+    const tm = document.createElement('span');
+    tm.className = 'time';
+    tm.textContent = timeAgo(t.created_at);
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.title = 'Delete';
+    del.innerHTML = ICON_TRASH;
+    del.onclick = () => api('/tasks/' + t.id, { method: 'DELETE' }).then(load);
+    li.append(chk, txt, tm, del);
+    list.append(li);
+  });
+}
+
+async function load() {
+  tasks = await api('/tasks');
+  render();
+}
+
+document.querySelectorAll('.tab').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    filter = b.dataset.f;
+    render();
+  };
+});
+
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = '';
+  try {
+    await api('/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ title: $('title').value }) });
+    $('title').value = '';
+    load();
+  } catch (x) { $('err').textContent = x.message; }
+});
+
+async function header() {
+  try {
+    const h = await api('/health');
+    $('dot').className = 'dot ok';
+    $('health').textContent = 'Backend & Database ' + h.status;
+  } catch (e) {
+    $('dot').className = 'dot bad';
+    $('health').textContent = 'Backend down';
+  }
+  try {
+    const i = await api('/info');
+    $('build').textContent = '#' + i.build;
+    $('commit').textContent = i.commit;
+    $('deployed').textContent = timeAgo(i.startedAt);
+  } catch (e) {}
+}
+
+load().catch(() => {});
+header();
+</script>
+</body>
+</html>
