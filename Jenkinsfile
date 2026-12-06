@@ -40,7 +40,7 @@ pipeline {
       steps {
         sh '''
           for i in $(seq 1 20); do
-            if docker compose exec -T backend wget -qO- http://localhost:3000/api/health | grep -q ok; then
+            if docker compose exec -T backend wget -qO- http://127.0.0.1:3000/api/health | grep -q ok; then
               echo "App healthy hai"
               exit 0
             fi
